@@ -15,20 +15,28 @@ final class OfflineSyncTests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.staticTexts["FieldCheck"].waitForExistence(timeout: 10))
-        app.buttons["guards-pass"].tap()
-        app.buttons["controls-pass"].tap()
+        capture("demo-00-overview", app.screenshot())
+        app.buttons["Start inspection"].tap()
+        let firstCheck = app.buttons["guards-pass"]
+        XCTAssertTrue(firstCheck.waitForExistence(timeout: 5))
+        capture("demo-00-focused-check", app.screenshot())
+        firstCheck.tap()
+        let done = app.buttons["advance-check"]
+        done.tap()
+        let controls = app.buttons["controls-pass"]
+        XCTAssertTrue(controls.waitForExistence(timeout: 5))
+        controls.tap()
+        XCTAssertTrue(done.isEnabled)
+        done.tap()
         let fail = app.buttons["leaks-fail"]
-        if !fail.isHittable { app.swipeUp() }
+        XCTAssertTrue(fail.waitForExistence(timeout: 5))
         fail.tap()
-
-        let submit = app.buttons["Submit inspection"]
-        XCTAssertFalse(submit.isEnabled)
+        XCTAssertFalse(done.isEnabled)
         let note = app.textFields["issue-leaks"]
-        if !note.isHittable { app.swipeUp() }
-        XCTAssertTrue(note.exists)
         note.tap()
         note.typeText("Oil under the pump")
-        if !submit.isHittable { app.swipeUp() }
+        done.tap()
+        let submit = app.buttons["Submit inspection"]
         submit.tap()
         XCTAssertTrue(app.staticTexts["Pending sync"].waitForExistence(timeout: 12))
 

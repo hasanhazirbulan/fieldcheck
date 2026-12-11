@@ -5,6 +5,7 @@ struct ChecklistView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var activeNote: String?
+    @State private var selectedCheck: Check?
 
     var body: some View {
         ScrollView {
@@ -12,11 +13,17 @@ struct ChecklistView: View {
                 masthead
                 overview
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Safety checks")
-                        .font(.title3.weight(.semibold))
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(Check.checklist) { check in
-                        checkCard(check)
+                    checksHeading
+                    VStack(spacing: 0) {
+                        ForEach(Check.checklist) { check in
+                            if check.id != Check.checklist.first?.id { Divider().padding(.leading, 53) }
+                            checkRow(check)
+                        }
+                    }
+                    .background(surface, in: RoundedRectangle(cornerRadius: 17))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 17).strokeBorder(.primary.opacity(0.08))
+                            .allowsHitTesting(false)
                     }
                 }
             }
@@ -30,6 +37,14 @@ struct ChecklistView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if model.inspection.status != .submitted { actionBar }
+        }
+        .sheet(isPresented: Binding(
+            get: { selectedCheck != nil },
+            set: { if !$0 { selectedCheck = nil } }
+        )) {
+            if let selectedCheck {
+                checkSheet(selectedCheck)
+            }
         }
         .task(id: shouldRetry) {
             while shouldRetry && !Task.isCancelled {
@@ -65,9 +80,14 @@ struct ChecklistView: View {
                 .background(.white.opacity(0.09), in: Capsule())
                 .accessibilityIdentifier("inspection-status")
 
-            Text("Equipment inspection")
-                .font(.system(.title, design: .default, weight: .bold))
-                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Hydraulic press")
+                    .font(.system(.largeTitle, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                Text("HP-01 · Equipment safety inspection")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.8))
+            }
 
             if let message = model.message {
                 Text(message)
@@ -79,9 +99,14 @@ struct ChecklistView: View {
                 Text("\(completedCount) of \(Check.checklist.count) checks complete")
                     .font(.subheadline.weight(.medium))
                     .monospacedDigit()
-                ProgressView(value: Double(completedCount), total: Double(Check.checklist.count))
-                    .tint(mint)
-                    .accessibilityHidden(true)
+                HStack(spacing: 5) {
+                    ForEach(Check.checklist) { check in
+                        Capsule()
+                            .fill(model.inspection.isComplete(checkID: check.id) ? mint : .white.opacity(0.2))
+                            .frame(height: 5)
+                    }
+                }
+                .accessibilityHidden(true)
             }
             .foregroundStyle(.white.opacity(0.87))
         }
@@ -97,71 +122,145 @@ struct ChecklistView: View {
         }
     }
 
-    private func checkCard(_ check: Check) -> some View {
-        let answer = model.inspection.answers[check.id] ?? Answer()
-        return VStack(alignment: .leading, spacing: 11) {
-            HStack(alignment: .top, spacing: 11) {
-                Image(systemName: symbol(for: check.id))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(accent)
-                    .frame(width: 33, height: 33)
-                    .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
-                    .accessibilityHidden(true)
-                Text(check.title)
-                    .font(.subheadline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(minHeight: 33, alignment: .leading)
-                Spacer(minLength: 0)
-                if answer.outcome != nil && model.inspection.status == .draft {
-                    Button("Clear") {
-                        model.update(Answer(), for: check.id)
-                    }
+    private var checksHeading: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(model.inspection.status == .draft ? "Safety checks" : "Inspection results")
+                .font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            if model.inspection.isComplete {
+                Text("\(passedCount) passed · \(Check.checklist.count - passedCount) failed")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .frame(minHeight: 33)
-                    .accessibilityLabel("Clear \(check.title)")
-                }
             }
+        }
+    }
 
-            if model.inspection.status == .draft {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { choices(for: check, answer: answer) }
-                    VStack(spacing: 8) { choices(for: check, answer: answer) }
-                }
-            } else if let outcome = answer.outcome {
-                Label(outcome == .passed ? "Passed" : "Failed",
-                      systemImage: outcome == .passed ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+    @ViewBuilder
+    private func checkRow(_ check: Check) -> some View {
+        let answer = model.inspection.answers[check.id] ?? Answer()
+        if model.inspection.status == .draft {
+            Button {
+                selectedCheck = check
+            } label: {
+                checkSummary(check, answer: answer, editable: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("open-\(check.id)")
+        } else {
+            checkSummary(check, answer: answer, editable: false)
+        }
+    }
+
+    private func checkSummary(_ check: Check, answer: Answer, editable: Bool) -> some View {
+        HStack(alignment: .top, spacing: 11) {
+            Image(systemName: symbol(for: check.id))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(accent)
+                .frame(width: 34, height: 34)
+                .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(check.title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(outcome == .passed ? accent : failure)
-            }
-
-            if answer.outcome == .failed {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(model.inspection.status == .draft ? "Issue note · Required" : "Issue note")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    if model.inspection.status == .draft {
-                        TextField("Describe the issue", text: note(for: check.id), axis: .vertical)
-                            .focused($activeNote, equals: check.id)
-                            .accessibilityIdentifier("issue-\(check.id)")
-                            .font(.subheadline)
-                            .lineLimit(2...4)
-                            .padding(10)
-                            .background(canvas, in: RoundedRectangle(cornerRadius: 10))
-                    } else {
+                if answer.outcome == .passed {
+                    Label("Passed", systemImage: "checkmark.circle.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(accent)
+                } else if answer.outcome == .failed {
+                    Label(model.inspection.isComplete(checkID: check.id) ? "Failed" : "Failure note needed",
+                          systemImage: "exclamationmark.circle.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(failure)
+                    if !editable {
                         Text(answer.note)
                             .font(.subheadline)
                             .accessibilityIdentifier("issue-\(check.id)")
                     }
+                } else {
+                    Text("Not checked")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
+            }
+            Spacer(minLength: 0)
+            if editable {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(height: 34)
+                    .accessibilityHidden(true)
             }
         }
         .padding(13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(surface, in: RoundedRectangle(cornerRadius: 17))
-        .overlay {
-            RoundedRectangle(cornerRadius: 17).strokeBorder(.primary.opacity(0.07))
-                .allowsHitTesting(false)
+        .contentShape(Rectangle())
+    }
+
+    private func checkSheet(_ check: Check) -> some View {
+        let answer = model.inspection.answers[check.id] ?? Answer()
+        let next = Check.checklist.drop(while: { $0.id != check.id }).dropFirst()
+            .first(where: { !model.inspection.isComplete(checkID: $0.id) })
+        return NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Image(systemName: symbol(for: check.id))
+                        .font(.title.weight(.medium))
+                        .foregroundStyle(accent)
+                        .frame(width: 56, height: 56)
+                        .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+                        .accessibilityHidden(true)
+                    Text(check.title)
+                        .font(.title.weight(.bold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(guidance(for: check.id))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { choices(for: check, answer: answer) }
+                        VStack(spacing: 8) { choices(for: check, answer: answer) }
+                    }
+                    if answer.outcome == .failed {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Issue note · Required")
+                                .font(.subheadline.weight(.semibold))
+                            TextField("Describe the issue", text: note(for: check.id), axis: .vertical)
+                                .focused($activeNote, equals: check.id)
+                                .accessibilityIdentifier("issue-\(check.id)")
+                                .lineLimit(3...6)
+                                .padding(12)
+                                .background(canvas, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                    }
+                }
+                .padding(22)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity, alignment: .top)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("Record check")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { selectedCheck = nil }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(next == nil ? "Done" : "Next check") {
+                        activeNote = nil
+                        selectedCheck = next
+                    }
+                    .accessibilityIdentifier("advance-check")
+                    .fontWeight(.semibold)
+                    .disabled(!model.inspection.isComplete(checkID: check.id))
+                }
+            }
+        }
+    }
+
+    private func guidance(for id: String) -> String {
+        switch id {
+        case "guards": return "Check that the installed guards are present and secure."
+        case "controls": return "Record whether the controls respond as expected during the site's approved check."
+        default: return "Look for visible fluid leaks around the press."
         }
     }
 
@@ -188,7 +287,9 @@ struct ChecklistView: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: 10)
                         .strokeBorder(selected ? tint.opacity(0.55) : .primary.opacity(0.08))
+                        .allowsHitTesting(false)
                 }
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("\(check.id)-\(title.lowercased())")
@@ -197,31 +298,46 @@ struct ChecklistView: View {
     }
 
     private var actionBar: some View {
-        VStack(spacing: 8) {
+        Button {
             if model.inspection.status == .draft && !model.inspection.isComplete {
-                Text("Complete every check and add notes for failures.")
-                    .font(.footnote)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-            }
-            Button {
-                activeNote = nil
+                selectedCheck = Check.checklist.first(where: { !model.inspection.isComplete(checkID: $0.id) })
+            } else {
                 Task { await model.sync() }
-            } label: {
-                Label(model.inspection.status == .draft ? "Submit inspection" : "Retry sync",
-                      systemImage: model.inspection.status == .draft ? "arrow.up.circle" : "arrow.clockwise")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 48)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Color(red: 0.10, green: 0.37, blue: 0.32))
-            .disabled(model.syncing || !model.inspection.isComplete)
+        } label: {
+            HStack {
+                Text(actionTitle)
+                Spacer()
+                Image(systemName: actionIcon)
+                    .accessibilityHidden(true)
+            }
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .padding(.horizontal, 7)
         }
+        .buttonStyle(.borderedProminent)
+        .tint(Color(red: 0.10, green: 0.37, blue: 0.32))
+        .disabled(model.syncing)
         .frame(maxWidth: 560)
         .padding(.horizontal, 20)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity)
         .background(.bar)
+    }
+
+    private var actionTitle: String {
+        if model.inspection.status == .pending { return "Retry sync" }
+        if model.inspection.isComplete { return "Submit inspection" }
+        return model.inspection.answers.isEmpty ? "Start inspection" : "Continue inspection"
+    }
+
+    private var actionIcon: String {
+        if model.inspection.status == .pending { return "arrow.clockwise" }
+        return model.inspection.isComplete ? "arrow.up.circle" : "arrow.right"
+    }
+
+    private var passedCount: Int {
+        model.inspection.answers.values.filter { $0.outcome == .passed }.count
     }
 
     private var completedCount: Int {

@@ -47,8 +47,8 @@ simulator. The app uses the Mac's local API at `http://127.0.0.1:8000`.
 
 ## Try an offline submission
 
-1. Run the app with the API stopped.
-2. Mark two checks **Pass** and one **Fail**. Add a note for the failed check.
+1. Run the app with the API stopped and tap **Start inspection** on the HP-01 overview.
+2. Open each check, record **Pass** or **Fail**, then move to the next check. Add a note for the failed check.
 3. Tap **Submit inspection**. The app displays **Pending sync**.
 4. Close and reopen FieldCheck. The answers and pending state are restored.
 5. Start the API. The app retries while in the foreground and displays
