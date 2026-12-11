@@ -33,10 +33,13 @@ final class OfflineSyncTests: XCTestCase {
         submit.tap()
         XCTAssertTrue(app.staticTexts["Pending sync"].waitForExistence(timeout: 12))
 
+        capture("demo-01-saved-offline", app.screenshot())
         app.terminate()
+        capture("demo-02-app-closed", XCUIScreen.main.screenshot())
         app.launch()
         XCTAssertTrue(app.staticTexts["Pending sync"].waitForExistence(timeout: 12))
         XCTAssertEqual(note.value as? String, "Oil under the pump")
+        capture("demo-03-reopened", app.screenshot())
 
         let reconnected = expectation(description: "Start the local FastAPI server")
         let url = try XCTUnwrap(URL(string: control))
@@ -50,5 +53,13 @@ final class OfflineSyncTests: XCTestCase {
         wait(for: [reconnected], timeout: 16)
         XCTAssertTrue(app.staticTexts["Submitted"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["Retry sync"].exists)
+        capture("demo-04-submitted", app.screenshot())
+    }
+
+    private func capture(_ name: String, _ screenshot: XCUIScreenshot) {
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }

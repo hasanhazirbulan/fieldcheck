@@ -4,6 +4,32 @@ A SwiftUI iPhone app for completing one equipment safety inspection, even when
 the API is unreachable. Every edit is saved on the device. A failed check
 requires a note before submission.
 
+## Quick demo
+
+![Simulator demo: save an inspection offline, close and reopen FieldCheck, then reconnect and sync](docs/offline-sync.gif)
+
+With FastAPI stopped, the technician submits a checklist with one failed
+item and an issue note. After the app closes and reopens, the checklist and
+**Pending sync** status are still there. Once FastAPI starts, the app shows
+**Submitted**. The recorded test verified one POST and one SQLite row with
+the original failure note.
+
+## How I built it
+
+1. **Build the checklist in SwiftUI.** Three equipment checks share a single
+   inspection model. A failed check requires a note before submission.
+2. **Save every edit locally.** An atomic JSON file preserves the draft,
+   checklist answers, and submission ID across app launches.
+3. **Queue submissions before sending.** The app saves the pending state
+   before making a network request. While in the foreground, it retries
+   pending submissions until the server acknowledges them.
+4. **Make retries safe on the backend.** FastAPI validates the submitted
+   checklist. A unique SQLite key makes identical retries return the same
+   receipt, even when requests arrive concurrently.
+5. **Test the failure cases.** Swift and Python tests cover draft recovery,
+   lost responses, and duplicate requests. An Xcode UI test runs the full
+   offline-to-online workflow against the real FastAPI server.
+
 ## Run the MVP
 
 Requirements are Xcode with Swift 6 and an iOS 17 or later simulator, plus
