@@ -56,3 +56,19 @@ Swift tests cover reopening drafts, failed-check validation, and retrying with
 the same ID after relaunch and a lost server response. API tests cover
 validation, duplicate requests sent concurrently, and retrying after a server
 restart. GitHub Actions is configured to run both suites and build the iOS app.
+
+### iPhone simulator end-to-end test
+
+With a booted iOS simulator, run:
+
+```sh
+xcrun simctl list devices booted
+.venv/bin/python scripts/verify_simulator_sync.py <simulator-uuid>
+```
+
+The test uses its own local data and keeps FastAPI stopped until after the app
+has saved, closed, and reopened the pending inspection. It then starts FastAPI,
+waits for **Submitted** in the app, and checks that the API received exactly
+one POST and saved exactly one row.
+
+Verified on the iPhone 16 Pro simulator running iOS 18.5.

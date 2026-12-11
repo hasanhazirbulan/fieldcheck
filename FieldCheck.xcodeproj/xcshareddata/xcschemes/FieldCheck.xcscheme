@@ -37,6 +37,16 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "EFF6C37A8A71E94CA2B66040"
+               BuildableName = "FieldCheckUITests.xctest"
+               BlueprintName = "FieldCheckUITests"
+               ReferencedContainer = "container:FieldCheck.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

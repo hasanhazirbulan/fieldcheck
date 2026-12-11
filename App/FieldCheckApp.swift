@@ -3,10 +3,21 @@ import SwiftUI
 @main
 struct FieldCheckApp: App {
     private let model = Result {
-        try InspectionModel(
+        var filename = "inspection.json"
+        var endpoint = URL(string: "http://127.0.0.1:8000/submissions")!
+        #if DEBUG
+        let environment = ProcessInfo.processInfo.environment
+        if let value = environment["FIELDCHECK_TEST_RUN"], let id = UUID(uuidString: value) {
+            filename = "test-\(id.uuidString).json"
+            if let value = environment["FIELDCHECK_TEST_ENDPOINT"], let url = URL(string: value) {
+                endpoint = url
+            }
+        }
+        #endif
+        return try InspectionModel(
             store: InspectionStore(file: URL.applicationSupportDirectory
-                .appending(path: "FieldCheck/inspection.json")),
-            client: HTTPSubmissionClient(endpoint: URL(string: "http://127.0.0.1:8000/submissions")!)
+                .appending(path: "FieldCheck").appending(path: filename)),
+            client: HTTPSubmissionClient(endpoint: endpoint)
         )
     }
 
