@@ -14,6 +14,7 @@
 		688F3A770227E1FC961A4548 /* OfflineSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1248DAE5E27C0853395E01 /* OfflineSyncTests.swift */; };
 		93466069B3411599181C8F79 /* InspectionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0173E781F1A91E84BE2308 /* InspectionModel.swift */; };
 		AE309FE20839E705321F21A4 /* ChecklistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B57B1AE46CD30AB73D86B639 /* ChecklistView.swift */; };
+		DFEF8AE0AE90A274C767FDFE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 63AF73B1E112216CF463C99C /* Assets.xcassets */; };
 		FFDDF1320C9D691CCC0F8D62 /* Inspection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FAE04B3549BE39EB555C2B3 /* Inspection.swift */; };
 /* End PBXBuildFile section */
 
@@ -29,6 +30,7 @@
 
 /* Begin PBXFileReference section */
 		1C68831308D741CB1FDFD59A /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		63AF73B1E112216CF463C99C /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = App/Assets.xcassets; sourceTree = "<group>"; };
 		645F7DEDEE006C5F9BC2E5C1 /* FieldCheckUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FieldCheckUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FAE04B3549BE39EB555C2B3 /* Inspection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Inspection.swift; path = Sources/FieldCheckCore/Inspection.swift; sourceTree = "<group>"; };
 		A29660F495645AFED5844284 /* FieldCheckApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FieldCheckApp.swift; path = App/FieldCheckApp.swift; sourceTree = "<group>"; };
@@ -64,6 +66,7 @@
 			children = (
 				B57B1AE46CD30AB73D86B639 /* ChecklistView.swift */,
 				A29660F495645AFED5844284 /* FieldCheckApp.swift */,
+				63AF73B1E112216CF463C99C /* Assets.xcassets */,
 			);
 			name = App;
 			sourceTree = "<group>";
@@ -200,6 +203,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DFEF8AE0AE90A274C767FDFE /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

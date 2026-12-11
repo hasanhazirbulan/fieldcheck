@@ -14,18 +14,17 @@ final class OfflineSyncTests: XCTestCase {
         ]
         app.launch()
 
-        XCTAssertTrue(app.navigationBars["FieldCheck"].waitForExistence(timeout: 10))
-        let passes = app.buttons.matching(identifier: "Pass")
-        let failures = app.buttons.matching(identifier: "Fail")
-        XCTAssertEqual(passes.count, 3)
-        passes.element(boundBy: 0).tap()
-        passes.element(boundBy: 1).tap()
-        failures.element(boundBy: 2).tap()
+        XCTAssertTrue(app.staticTexts["FieldCheck"].waitForExistence(timeout: 10))
+        app.buttons["guards-pass"].tap()
+        app.buttons["controls-pass"].tap()
+        let fail = app.buttons["leaks-fail"]
+        if !fail.isHittable { app.swipeUp() }
+        fail.tap()
 
         let submit = app.buttons["Submit inspection"]
         XCTAssertFalse(submit.isEnabled)
-        let note = app.descendants(matching: .any)
-            .matching(identifier: "Issue for No visible leaks").firstMatch
+        let note = app.textFields["issue-leaks"]
+        if !note.isHittable { app.swipeUp() }
         XCTAssertTrue(note.exists)
         note.tap()
         note.typeText("Oil under the pump")
@@ -38,7 +37,8 @@ final class OfflineSyncTests: XCTestCase {
         capture("demo-02-app-closed", XCUIScreen.main.screenshot())
         app.launch()
         XCTAssertTrue(app.staticTexts["Pending sync"].waitForExistence(timeout: 12))
-        XCTAssertEqual(note.value as? String, "Oil under the pump")
+        let savedNote = app.staticTexts["issue-leaks"]
+        XCTAssertEqual(savedNote.label, "Oil under the pump")
         capture("demo-03-reopened", app.screenshot())
 
         let reconnected = expectation(description: "Start the local FastAPI server")

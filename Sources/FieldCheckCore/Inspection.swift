@@ -30,9 +30,11 @@ struct Inspection: Codable, Equatable, Sendable {
     var status = Status.draft
 
     var isComplete: Bool {
-        Check.checklist.allSatisfy { check in
-            guard let answer = answers[check.id], let outcome = answer.outcome else { return false }
-            return outcome == .passed || !answer.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
+        Check.checklist.allSatisfy { isComplete(checkID: $0.id) }
+    }
+
+    func isComplete(checkID: String) -> Bool {
+        guard let answer = answers[checkID], let outcome = answer.outcome else { return false }
+        return outcome == .passed || !answer.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
