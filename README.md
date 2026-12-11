@@ -1,0 +1,58 @@
+# FieldCheck
+
+A SwiftUI iPhone app for completing one equipment safety inspection, even when
+the API is unreachable. Every edit is saved on the device. A failed check
+requires a note before submission.
+
+## Run the MVP
+
+Requirements are Xcode with Swift 6 and an iOS 17 or later simulator, plus
+Python 3.12 for the backend. From the project folder:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements-dev.txt
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open `FieldCheck.xcodeproj` and run the **FieldCheck** scheme on an iPhone
+simulator. The app uses the Mac's local API at `http://127.0.0.1:8000`.
+[Interactive API docs](http://127.0.0.1:8000/docs)
+
+## Try an offline submission
+
+1. Run the app with the API stopped.
+2. Mark two checks **Pass** and one **Fail**. Add a note for the failed check.
+3. Tap **Submit inspection**. The app displays **Pending sync**.
+4. Close and reopen FieldCheck. The answers and pending state are restored.
+5. Start the API. The app retries while in the foreground and displays
+   **Submitted** when the server acknowledges the inspection.
+
+This MVP holds one inspection per app installation. For a fresh demo, remove
+FieldCheck from the simulator and run it again.
+
+## How syncing works
+
+- The app stores the inspection as an atomic JSON file in Application
+  Support. It writes the pending state before sending anything to the API.
+- Each inspection keeps the same UUID across retries and app relaunches.
+  `POST /submissions` returns 201 for a new submission, 200 for an identical
+  retry, or 409 when an existing ID is reused with different answers.
+- FastAPI checks that all three answers are present and each failed item has
+  an explanation. SQLite enforces a unique submission ID, including when
+  requests arrive at the same time.
+
+The API is configured for this single-user simulator demo. Set
+`FIELDCHECK_DB` to use a separate SQLite database file.
+
+## Automated tests
+
+```sh
+swift test
+.venv/bin/python -m pytest -q
+```
+
+Swift tests cover reopening drafts, failed-check validation, and retrying with
+the same ID after relaunch and a lost server response. API tests cover
+validation, duplicate requests sent concurrently, and retrying after a server
+restart. GitHub Actions is configured to run both suites and build the iOS app.
