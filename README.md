@@ -4,6 +4,17 @@ A SwiftUI iPhone app for completing one equipment safety inspection, even when
 the API is unreachable. Every edit is saved on the device. A failed check
 requires a note before submission.
 
+## Project retrospective
+
+**Problem.** Safety checklists must survive loss of connectivity.
+
+**Engineering decision & trade-off.** Persist every edit and pending submission with a stable UUID; enforce unique IDs on server retries.
+
+**What changed / evidence.** The documented simulator test restored the failure note after relaunch and produced one POST and one SQLite row. No field deployment.
+
+**What I would do differently today.** Add multi-inspection storage, conflict handling and background sync; test recovery on physical devices.
+
+
 ## Quick demo
 
 ![Simulator demo: save an inspection offline, close and reopen FieldCheck, then reconnect and sync](docs/offline-sync.gif)
